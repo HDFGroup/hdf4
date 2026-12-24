@@ -923,7 +923,10 @@ hdf_write_var(XDR *xdrs, NC *handle, NC_var **var)
     if (DFdiput(GroupID, BOGUS_TAG, (uint16)ref) == FAIL)
         HGOTO_FAIL(FAIL);
 
-    /* write out NDG */
+    /* write out NDG; one written by DFSD can be shorter and cannot grow in place */
+    if (Hexist(handle->hdf_file, DFTAG_NDG, (*var)->ndg_ref) == SUCCEED &&
+        HDreuse_tagref(handle->hdf_file, DFTAG_NDG, (*var)->ndg_ref) == FAIL)
+        HGOTO_FAIL(FAIL);
     if (DFdiwrite(handle->hdf_file, GroupID, DFTAG_NDG, (*var)->ndg_ref) < 0)
         HGOTO_FAIL(FAIL);
 
@@ -1112,17 +1115,18 @@ hdf_conv_scales(NC **handlep)
         vars = (NC_var **)tmp->values;
         for (i = 0; i < tmp->count; i++) {
             if (((*vars)->data_tag == DFTAG_SDS) && ((*vars)->data_ref != (*vars)->ndg_ref)) {
-                /* read in scale values */
-                scaleref = (*vars)->data_ref;
-                scaletag = (*vars)->data_tag;
-                scalelen = Hlength((*handlep)->hdf_file, scaletag, scaleref);
-                if (scalelen == FAIL)
-                    HGOTO_FAIL(FAIL);
                 if ((*vars)->data_offset == -1) { /* this dim has no scale values */
                     (*vars)->data_ref = 0;
                     (*vars)->data_tag = DATA_TAG;
                 }
                 else { /* has scale values */
+                    /* read in scale values */
+                    scaleref = (*vars)->data_ref;
+                    scaletag = (*vars)->data_tag;
+                    scalelen = Hlength((*handlep)->hdf_file, scaletag, scaleref);
+                    if (scalelen == FAIL)
+                        HGOTO_FAIL(FAIL);
+
                     scalebuf = malloc((uint32)scalelen);
                     if (scalebuf == NULL)
                         HGOTO_FAIL(FAIL);
