@@ -103,13 +103,11 @@ Java_hdf_hdflib_HDFLibrary_DFR8getimage(JNIEnv *env, jclass clss, jstring filena
     if (filename == NULL)
         H4_NULL_ARGUMENT_ERROR(ENVONLY, "DFR8getimage:  filename is null");
 
-    PIN_BYTE_ARRAY_CRITICAL(ENVONLY, image, dat, &isCopy, "DFR8getimage:  palette not pinned");
+    PIN_BYTE_ARRAY(ENVONLY, image, dat, &isCopy, "DFR8getimage:  palette not pinned");
     PIN_JAVA_STRING(ENVONLY, filename, fstr, NULL, "DFR8getimage:  filename not pinned");
 
-    if ((rval = DFR8getimage((char *)fstr, (uint8 *)dat, (int32)width, (int32)height, (uint8 *)NULL)) == FAIL)
-        H4_LIBRARY_ERROR(ENVONLY);
-
-    PIN_BYTE_ARRAY(ENVONLY, palette, pal, &isCopy, "DFR8getimage:  palette not pinned");
+    if (palette != NULL)
+        PIN_BYTE_ARRAY(ENVONLY, palette, pal, &isCopy, "DFR8getimage:  palette not pinned");
 
     if ((rval = DFR8getimage((char *)fstr, (uint8 *)dat, (int32)width, (int32)height, (uint8 *)pal)) == FAIL)
         H4_LIBRARY_ERROR(ENVONLY);
@@ -120,7 +118,7 @@ done:
     if (pal)
         UNPIN_BYTE_ARRAY(ENVONLY, palette, pal, (rval == FAIL) ? JNI_ABORT : 0);
     if (dat)
-        UNPIN_ARRAY_CRITICAL(ENVONLY, image, dat, (rval == FAIL) ? JNI_ABORT : 0);
+        UNPIN_BYTE_ARRAY(ENVONLY, image, dat, (rval == FAIL) ? JNI_ABORT : 0);
 
     return JNI_TRUE;
 }

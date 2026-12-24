@@ -101,7 +101,7 @@ Java_hdf_hdflib_HDFLibrary_GRfileinfo(JNIEnv *env, jclass clss, jlong gr_id, jin
 
 done:
     if (theArgs)
-        UNPIN_INT_ARRAY(ENVONLY, argv, theArgs, (rval = FAIL) ? JNI_ABORT : 0);
+        UNPIN_INT_ARRAY(ENVONLY, argv, theArgs, (rval == FAIL) ? JNI_ABORT : 0);
 
     return JNI_TRUE;
 }
@@ -171,7 +171,7 @@ Java_hdf_hdflib_HDFLibrary_GRgetchunkinfo(JNIEnv *env, jclass clss, jlong grsid,
 
 done:
     if (flgs)
-        UNPIN_INT_ARRAY(ENVONLY, cflags, flgs, (rval = FAIL) ? JNI_ABORT : 0);
+        UNPIN_INT_ARRAY(ENVONLY, cflags, flgs, (rval == FAIL) ? JNI_ABORT : 0);
 
     return stat /*JNI_TRUE*/;
 }
@@ -227,9 +227,9 @@ Java_hdf_hdflib_HDFLibrary_GRgetiminfo(JNIEnv *env, jclass clss, jlong ri_id, jo
 done:
     free(data);
     if (theArgs)
-        UNPIN_INT_ARRAY(ENVONLY, argv, theArgs, (rval = FAIL) ? JNI_ABORT : 0);
+        UNPIN_INT_ARRAY(ENVONLY, argv, theArgs, (rval == FAIL) ? JNI_ABORT : 0);
     if (dims)
-        UNPIN_INT_ARRAY(ENVONLY, dim_sizes, dims, (rval = FAIL) ? JNI_ABORT : 0);
+        UNPIN_INT_ARRAY(ENVONLY, dim_sizes, dims, (rval == FAIL) ? JNI_ABORT : 0);
 
     return JNI_TRUE;
 }
@@ -389,7 +389,7 @@ Java_hdf_hdflib_HDFLibrary_GRgetlutinfo(JNIEnv *env, jclass clss, jlong ri_id, j
 
 done:
     if (theArgs)
-        UNPIN_INT_ARRAY(ENVONLY, argv, theArgs, (rval = FAIL) ? JNI_ABORT : 0);
+        UNPIN_INT_ARRAY(ENVONLY, argv, theArgs, (rval == FAIL) ? JNI_ABORT : 0);
 
     return JNI_TRUE;
 }
