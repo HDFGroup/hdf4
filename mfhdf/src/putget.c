@@ -1620,7 +1620,9 @@ NCsimplerecio(NC *handle, NC_var *vp, const long *start, const long *edges, uint
        1D datasets without closing the file in between the two writes
        caused the second dataset to contain garbage. */
     /* After fixing HDFFR-1385, need to reassess this issue. -BMR */
-    newrecs = (*start + *edges) - vp->numrecs;
+    /* Only HDF files keep a record count for each variable.  In a netCDF file all
+       record variables have handle->numrecs records. */
+    newrecs = (*start + *edges) - (long)(handle->file_type == HDF_FILE ? vp->numrecs : handle->numrecs);
     if (handle->xdrs->x_op != XDR_ENCODE && newrecs > 0) {
         NCadvise(NC_EINVALCOORDS, "%s: Invalid Coordinates", vp->name->values);
         return -1;
@@ -1652,7 +1654,7 @@ NCsimplerecio(NC *handle, NC_var *vp, const long *start, const long *edges, uint
         /* Update var's numrecs first and then handle->numrecs if the first
         exceeds the latter (part of bugzilla 1378, i.e., JIRA HDFFR-167)
         - BMR, 12/30/2008 */
-        vp->numrecs += newrecs;
+        vp->numrecs     = *start + *edges;
         handle->numrecs = MAX(vp->numrecs, handle->numrecs);
         if (handle->flags & NC_NSYNC) /* write out header->numrecs NOW */
         {
