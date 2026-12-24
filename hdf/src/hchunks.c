@@ -257,6 +257,8 @@ LOCAL ROUTINES
 #include "hfile_priv.h"
 #include "mcache_priv.h"
 #include "hchunks_priv.h"
+#include "vg_priv.h"
+#include "hcomp_priv.h"
 
 #include "tbbt_priv.h"
 #include "mcache_priv.h"
@@ -786,6 +788,50 @@ chkdestroynode(void *n /* IN: chunk record */)
     }
 } /* chkdestroynode */
 
+/* ------------------------- HMCItable_for_writing -------------------------
+NAME
+   HMCItable_for_writing -- make sure chunks can be added to the chunk table
+
+DESCRIPTION
+   All access records of a chunked element share one chunk table Vdata, which
+   the first of them attached.  When that one only reads, the Vdata has to be
+   attached again, for writing, before another one can add chunks.
+
+RETURNS
+   SUCCEED / FAIL
+----------------------------------------------------------------------------*/
+static int32
+HMCItable_for_writing(int32        file_id, /* IN: file the element is in */
+                      chunkinfo_t *info /* IN/OUT: information about data elt */)
+{
+    vsinstance_t *w;
+    int32         num_recs;
+    int32         ret_value = SUCCEED;
+
+    if ((w = (vsinstance_t *)HAatom_object(info->aid)) == NULL || w->vs == NULL)
+        HGOTO_ERROR(DFE_NOVS, FAIL);
+    if (w->vs->access == 'w')
+        HGOTO_DONE(SUCCEED);
+
+    if (VSdetach(info->aid) == FAIL)
+        HERROR(DFE_CANTDETACH);
+    if ((info->aid = VSattach(file_id, (int32)info->chktbl_ref, "w")) == FAIL) {
+        /* the other access records still need the table */
+        info->aid = VSattach(file_id, (int32)info->chktbl_ref, "r");
+        HGOTO_ERROR(DFE_CANTATTACH, FAIL);
+    }
+
+    /* new records go after the ones there are */
+    if ((num_recs = VSelts(info->aid)) == FAIL)
+        HGOTO_ERROR(DFE_INTERNAL, FAIL);
+    if (num_recs > 0 &&
+        (VSsetfields(info->aid, _HDF_CHK_FIELD_NAMES) == FAIL || VSseek(info->aid, num_recs) == FAIL))
+        HGOTO_ERROR(DFE_BADSEEK, FAIL);
+
+done:
+    return ret_value;
+} /* HMCItable_for_writing */
+
 /* ----------------------------- HMCIstaccess ------------------------------
 NAME
    HMCIstaccess -- set up AID to access a chunked elem
@@ -913,6 +959,11 @@ HMCIstaccess(accrec_t *access_rec, /* IN: access record to fill in */
      * point to it  and return */
     access_rec->special_info = HIgetspinfo(access_rec);
     if (access_rec->special_info) { /* special info exists */
+        /* a chunk table that was attached for reading cannot take new chunks */
+        if ((acc_mode & DFACC_WRITE) &&
+            HMCItable_for_writing(access_rec->file_id, (chunkinfo_t *)access_rec->special_info) == FAIL)
+            HGOTO_ERROR(DFE_CANTATTACH, FAIL);
+
         ((chunkinfo_t *)access_rec->special_info)->attached++;
         file_rec->attach++;
         info = (chunkinfo_t *)access_rec->special_info;
