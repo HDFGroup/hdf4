@@ -1275,6 +1275,10 @@ DFGRIaddimlut(const char *filename, const void *imlut, int32 xdim, int32 ydim, i
 
     /* write out image/lut */
     if ((type == IMAGE) && Grcompr) {
+        /* RLE and IMCOMP take one byte for each pixel: only a part of an image
+           with more components would be written */
+        if ((Grcompr == DFTAG_RLE || Grcompr == DFTAG_IMC) && Grwrite.datadesc[IMAGE].ncomponents != 1)
+            HGOTO_ERROR(DFE_BADSCHEME, FAIL);
         lutsize = Grwrite.datadesc[LUT].xdim * Grwrite.datadesc[LUT].ydim * Grwrite.datadesc[LUT].ncomponents;
         if (Grcompr == DFTAG_IMC) {
             if (Grlutdata == NULL)
