@@ -3901,8 +3901,8 @@ SDgetdatasize(int32  sdsid,     /* IN: dataset ID */
     NC_var *var           = NULL;
     int     status        = FAIL;
     int     ret_value     = SUCCEED;
-    int32  *comp_size_tmp = NULL;
-    int32  *orig_size_tmp = NULL;
+    int32   comp_size_tmp = 0; /* the user's arguments are kept intact until finished */
+    int32   orig_size_tmp = 0;
 
     /* clear error stack */
     HEclear();
@@ -3910,13 +3910,6 @@ SDgetdatasize(int32  sdsid,     /* IN: dataset ID */
     /* must have at least one non-null argument */
     if (comp_size == NULL && orig_size == NULL)
         HGOTO_ERROR(DFE_ARGS, FAIL);
-
-    /* allocate temporary buffers so user's arguments can be kept intact
-       until finished */
-    if (comp_size != NULL)
-        comp_size_tmp = malloc(sizeof(int32));
-    if (orig_size != NULL)
-        orig_size_tmp = malloc(sizeof(int32));
 
     /* get NC_var record */
     handle = SDIhandle_from_id(sdsid, SDSTYPE);
@@ -3932,26 +3925,21 @@ SDgetdatasize(int32  sdsid,     /* IN: dataset ID */
     /* if the data ref# of the SDS is 0, it indicates that the SDS has
     not been written with data because no storage is created
     for the SDS data */
-    if (var->data_ref == 0) {
-        *comp_size_tmp = *orig_size_tmp = 0;
-    }
-    else {
+    if (var->data_ref != 0) {
         /* use lower-level routine to get the data sizes */
-        status = HCPgetdatasize(handle->hdf_file, var->data_tag, var->data_ref, comp_size_tmp, orig_size_tmp);
+        status =
+            HCPgetdatasize(handle->hdf_file, var->data_tag, var->data_ref, &comp_size_tmp, &orig_size_tmp);
         if (status == FAIL)
             HGOTO_ERROR(DFE_INTERNAL, FAIL);
     }
 
     /* Return the requested sizes */
     if (comp_size != NULL)
-        *comp_size = *comp_size_tmp;
+        *comp_size = comp_size_tmp;
     if (orig_size != NULL)
-        *orig_size = *orig_size_tmp;
+        *orig_size = orig_size_tmp;
 
 done:
-    free(comp_size_tmp);
-    free(orig_size_tmp);
-
     if (ret_value == FAIL) {
         if (var && var->aid != 0 && var->aid != FAIL) {
             Hendaccess(var->aid);

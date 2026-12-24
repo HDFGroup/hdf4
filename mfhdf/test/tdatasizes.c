@@ -51,6 +51,7 @@ check_datasizes(int32       fid,               /* file id */
     int   num_errs = 0;
     char  mesg[80];
     int32 uncomp_size = 0, comp_size = 0;
+    int32 one_size;
 
     /* Get index of dataset using its name */
     sds_index = SDnametoindex(fid, sds_name);
@@ -68,6 +69,16 @@ check_datasizes(int32       fid,               /* file id */
     CHECK(status, FAIL, mesg);
     VERIFY(comp_size, comp_size_check, mesg);
     VERIFY(uncomp_size, uncomp_size_check, mesg);
+
+    /* Either size can be left out */
+    one_size = -1;
+    status   = SDgetdatasize(sds_id, &one_size, NULL);
+    CHECK(status, FAIL, mesg);
+    VERIFY(one_size, comp_size_check, mesg);
+    one_size = -1;
+    status   = SDgetdatasize(sds_id, NULL, &one_size);
+    CHECK(status, FAIL, mesg);
+    VERIFY(one_size, uncomp_size_check, mesg);
 
     /* Close this SDS */
     ENDSDS(sds_id, "check_datasizes: SDendaccess");
