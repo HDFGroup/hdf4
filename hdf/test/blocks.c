@@ -270,6 +270,38 @@ test_hblocks(void)
         num_errs++;
     }
 
+    MESSAGE(5, printf("Reading a partly written block at the end of the file\n"););
+    fid = Hopen(TESTFILE_NAME, DFACC_CREATE, 0);
+    CHECK(fid, FAIL, "Hopen");
+
+    aid = HLcreate(fid, 1000, 1, 256, 4);
+    CHECK(aid, FAIL, "HLcreate");
+
+    /* write the third block and then the start of the second one */
+    ret = Hseek(aid, 512, DF_START);
+    CHECK(ret, FAIL, "Hseek");
+    ret = Hwrite(aid, 16, outbuf);
+    VERIFY(ret, 16, "Hwrite");
+    ret = Hseek(aid, 256, DF_START);
+    CHECK(ret, FAIL, "Hseek");
+    ret = Hwrite(aid, 16, outbuf);
+    VERIFY(ret, 16, "Hwrite");
+
+    ret = Hseek(aid, 256, DF_START);
+    CHECK(ret, FAIL, "Hseek");
+    ret = Hread(aid, 256, inbuf);
+    VERIFY(ret, 256, "Hread");
+    if (memcmp(inbuf, outbuf, 16)) {
+        fprintf(stderr, "Error when reading a partly written block\n");
+        num_errs++;
+    }
+
+    ENDACCESS(aid, "Hendaccess");
+
+    ret = Hclose(fid);
+    CHECK(ret, FAIL, "Hclose");
+    fid = FAIL;
+
 done:
     /* Release resources */
     if (aid != FAIL)
