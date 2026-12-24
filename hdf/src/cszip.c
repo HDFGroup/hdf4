@@ -469,7 +469,7 @@ HCIcszip_term(compinfo_t *info)
         HRETURN_ERROR(DFE_NOSPACE, FAIL);
 
     /* set params */
-    sz_param.options_mask        = szip_info->options_mask;
+    sz_param.options_mask        = szip_info->options_mask & ~SZ_H4_REV_2;
     sz_param.bits_per_pixel      = szip_info->bits_per_pixel;
     sz_param.pixels_per_block    = szip_info->pixels_per_block;
     sz_param.pixels_per_scanline = szip_info->pixels_per_scanline;
