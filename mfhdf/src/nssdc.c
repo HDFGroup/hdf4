@@ -19,6 +19,12 @@
 #define VDRzVDR_RFUe_LEN  128
 #define CDF_VAR_NAME_LEN  64
 #define CDF_ATTR_NAME_LEN 64
+#define CDF_BUFFER_SIZE   1000 /* size of the buffer records are read into */
+#define CDF_RECSIZE_LEN   4    /* length of the size field that starts each record */
+
+/* the size counts its own field, which is not read into the buffer with the rest */
+#define CDF_RECSIZE_OK(size) ((size) >= CDF_RECSIZE_LEN && (size) <= CDF_RECSIZE_LEN + CDF_BUFFER_SIZE)
+
 #define CDF_FORMAT_BIT                                                                                       \
     1 /* format: set = single file,                                                                          \
                clear = multi file */
@@ -121,7 +127,7 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
 {
 
     NC        *handle;
-    uint8      buffer[1000];
+    uint8      buffer[CDF_BUFFER_SIZE];
     uint8     *b;
     int32      dummy;
     hdf_file_t fp;
@@ -223,7 +229,7 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
     /*
      * dimension sizes are here
      */
-    if (numDims > H4_MAX_VAR_DIMS)
+    if (numDims < 0 || numDims > H4_MAX_VAR_DIMS)
         return FALSE;
 
     if (HI_READ(fp, buffer, numDims * sizeof(int32)) == FAIL)
@@ -249,12 +255,14 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
         if (HI_SEEK(fp, varNext) == FAIL)
             HRETURN_ERROR(DFE_SEEKERROR, FALSE);
 
-        if (HI_READ(fp, buffer, 4) == FAIL)
+        if (HI_READ(fp, buffer, CDF_RECSIZE_LEN) == FAIL)
             HRETURN_ERROR(DFE_READERROR, FALSE);
 
         b = buffer;
         INT32DECODE(b, dummy); /* record size */
-        dummy -= 4;
+        if (!CDF_RECSIZE_OK(dummy))
+            HRETURN_ERROR(DFE_READERROR, FALSE);
+        dummy -= CDF_RECSIZE_LEN;
 
         if (HI_READ(fp, buffer, dummy) == FAIL)
             HRETURN_ERROR(DFE_READERROR, FALSE);
@@ -372,12 +380,14 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
             if (HI_SEEK(fp, vxrNext) == FAIL)
                 HRETURN_ERROR(DFE_SEEKERROR, FALSE);
 
-            if (HI_READ(fp, buffer, 4) == FAIL)
+            if (HI_READ(fp, buffer, CDF_RECSIZE_LEN) == FAIL)
                 HRETURN_ERROR(DFE_READERROR, FALSE);
 
             b = buffer;
             INT32DECODE(b, dummy); /* record size */
-            dummy -= 4;
+            if (!CDF_RECSIZE_OK(dummy))
+                HRETURN_ERROR(DFE_READERROR, FALSE);
+            dummy -= CDF_RECSIZE_LEN;
 
             if (HI_READ(fp, buffer, dummy) == FAIL)
                 HRETURN_ERROR(DFE_READERROR, FALSE);
@@ -411,12 +421,14 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
         if (HI_SEEK(fp, zVarNext) == FAIL)
             HRETURN_ERROR(DFE_SEEKERROR, FALSE);
 
-        if (HI_READ(fp, buffer, 4) == FAIL)
+        if (HI_READ(fp, buffer, CDF_RECSIZE_LEN) == FAIL)
             HRETURN_ERROR(DFE_READERROR, FALSE);
 
         b = buffer;
         INT32DECODE(b, dummy); /* record size */
-        dummy -= 4;
+        if (!CDF_RECSIZE_OK(dummy))
+            HRETURN_ERROR(DFE_READERROR, FALSE);
+        dummy -= CDF_RECSIZE_LEN;
 
         if (HI_READ(fp, buffer, dummy) == FAIL)
             HRETURN_ERROR(DFE_READERROR, FALSE);
@@ -526,12 +538,14 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
             if (HI_SEEK(fp, vxrNext) == FAIL)
                 HRETURN_ERROR(DFE_SEEKERROR, FALSE);
 
-            if (HI_READ(fp, buffer, 4) == FAIL)
+            if (HI_READ(fp, buffer, CDF_RECSIZE_LEN) == FAIL)
                 HRETURN_ERROR(DFE_READERROR, FALSE);
 
             b = buffer;
             INT32DECODE(b, dummy); /* record size */
-            dummy -= 4;
+            if (!CDF_RECSIZE_OK(dummy))
+                HRETURN_ERROR(DFE_READERROR, FALSE);
+            dummy -= CDF_RECSIZE_LEN;
 
             if (HI_READ(fp, buffer, dummy) == FAIL)
                 HRETURN_ERROR(DFE_READERROR, FALSE);
@@ -566,12 +580,14 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
         if (HI_SEEK(fp, adrNext) == FAIL)
             HRETURN_ERROR(DFE_SEEKERROR, FALSE);
 
-        if (HI_READ(fp, buffer, 4) == FAIL)
+        if (HI_READ(fp, buffer, CDF_RECSIZE_LEN) == FAIL)
             HRETURN_ERROR(DFE_READERROR, FALSE);
 
         b = buffer;
         INT32DECODE(b, dummy); /* record size */
-        dummy -= 4;
+        if (!CDF_RECSIZE_OK(dummy))
+            HRETURN_ERROR(DFE_READERROR, FALSE);
+        dummy -= CDF_RECSIZE_LEN;
 
         if (HI_READ(fp, buffer, dummy) == FAIL)
             HRETURN_ERROR(DFE_READERROR, FALSE);
@@ -605,12 +621,14 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
             if (HI_SEEK(fp, aedrNext) == FAIL)
                 HRETURN_ERROR(DFE_SEEKERROR, FALSE);
 
-            if (HI_READ(fp, buffer, 4) == FAIL)
+            if (HI_READ(fp, buffer, CDF_RECSIZE_LEN) == FAIL)
                 HRETURN_ERROR(DFE_READERROR, FALSE);
 
             b = buffer;
             INT32DECODE(b, dummy); /* record size */
-            dummy -= 4;
+            if (!CDF_RECSIZE_OK(dummy))
+                HRETURN_ERROR(DFE_READERROR, FALSE);
+            dummy -= CDF_RECSIZE_LEN;
 
             if (HI_READ(fp, buffer, dummy) == FAIL)
                 HRETURN_ERROR(DFE_READERROR, FALSE);
@@ -682,12 +700,14 @@ nssdc_read_cdf(XDR *xdrs, NC **handlep)
             if (HI_SEEK(fp, aedzNext) == FAIL)
                 HRETURN_ERROR(DFE_SEEKERROR, FALSE);
 
-            if (HI_READ(fp, buffer, 4) == FAIL)
+            if (HI_READ(fp, buffer, CDF_RECSIZE_LEN) == FAIL)
                 HRETURN_ERROR(DFE_READERROR, FALSE);
 
             b = buffer;
             INT32DECODE(b, dummy); /* record size */
-            dummy -= 4;
+            if (!CDF_RECSIZE_OK(dummy))
+                HRETURN_ERROR(DFE_READERROR, FALSE);
+            dummy -= CDF_RECSIZE_LEN;
 
             if (HI_READ(fp, buffer, dummy) == FAIL)
                 HRETURN_ERROR(DFE_READERROR, FALSE);
