@@ -736,8 +736,8 @@ done:
 static int
 DFGRIriginfo(int32 file_id)
 {
-    int    i, isfirst;
-    uint16 newref = 0, newtag = 0, gettag, getref, ref = 0, dummy = 0;
+    int    isfirst;
+    uint16 newref = 0, newtag = 0, lasttag, lastref, getref, dummy = 0;
     struct {
         uint16 xdim;
         uint16 ydim;
@@ -754,42 +754,46 @@ DFGRIriginfo(int32 file_id)
     isfirst  = (Grrefset != 0) || (Grread.data[IMAGE].ref == 0);
     getref   = Grrefset; /* ref if specified, else 0 */
     Grrefset = 0;        /* no longer need to remember specified ref */
-    gettag   = DFTAG_RIG;
-    for (i = 0; i < 4; i++) { /* repeat for RIG, RI8, CI8, II8 */
-        if (isfirst) {
-            aid = Hstartread(file_id, gettag, getref);
+    lasttag  = Grread.data[IMAGE].tag;
+    lastref  = Grread.data[IMAGE].ref;
+
+    /* a file has either RIGs or images on their own; once an image was read
+       there is no going back to RIGs */
+    if (isfirst || lasttag == DFTAG_RI || lasttag == DFTAG_CI) {
+        aid = Hstartread(file_id, DFTAG_RIG, isfirst ? getref : lastref);
+        if (aid != FAIL && !isfirst && Hnextread(aid, DFTAG_RIG, DFREF_WILDCARD, DF_CURRENT) == FAIL) {
+            Hendaccess(aid);
+            aid = FAIL;
         }
-        else {
-            aid = Hstartread(file_id, gettag, Grread.data[IMAGE].ref);
-            if ((aid != FAIL) && Hnextread(aid, gettag, getref, DF_CURRENT) == FAIL) {
-                Hendaccess(aid);
-                aid = FAIL;
+        if (aid != FAIL) {
+            HQuerytagref(aid, &dummy, &newref);
+            Hendaccess(aid);
+            newtag = DFTAG_RIG;
+        }
+        else if (lasttag == DFTAG_RI || lasttag == DFTAG_CI)
+            HGOTO_DONE(FAIL); /* file has RIGs, no more to return */
+    }
+
+    /* no RIGs: take the RI8, CI8 or II8 with the lowest ref after the last one read */
+    if (newtag == 0) {
+        static const uint16 tags8[3] = {DFTAG_RI8, DFTAG_CI8, DFTAG_II8};
+        int                 i;
+
+        for (i = 0; i < 3; i++) {
+            uint16 ftag = 0, fref = 0;
+            int32  off, len;
+
+            while (Hfind(file_id, tags8[i], getref ? getref : DFREF_WILDCARD, &ftag, &fref, &off, &len,
+                         DF_FORWARD) == SUCCEED) {
+                if ((isfirst || fref > lastref) && (newref == 0 || fref < newref)) {
+                    newref = fref;
+                    newtag = tags8[i];
+                }
             }
         }
-        if (aid == FAIL) {                               /* not found */
-            if (gettag == DFTAG_RIG) {                   /* were looking for RIGs */
-                if ((Grread.data[IMAGE].tag == DFTAG_RI) /* file has RIGs */
-                    || (Grread.data[IMAGE].tag == DFTAG_CI))
-                    HGOTO_DONE(FAIL); /* no more to return */
-                gettag = DFTAG_RI8;   /* if no RIGs in file, look for RI8s */
-            }
-            else if ((gettag == DFTAG_II8) && (!newref)) /* no RI8/CI8/II8 */
-                HGOTO_DONE(FAIL);
-            continue; /* continue checking */
-        }
-        /* found */
-        HQuerytagref(aid, &dummy, &ref);
-        Hendaccess(aid);
-        if (!newref || (ref < newref)) { /* is it next one? */
-            newref = ref;                /* remember tag, ref */
-            newtag = gettag;
-        }
-        if (gettag == DFTAG_RI8)
-            gettag = DFTAG_CI8; /* check next */
-        else if (gettag == DFTAG_CI8)
-            gettag = DFTAG_II8;
-        else
-            break; /* all checked, quit */
+        HEclear();
+        if (newref == 0)
+            HGOTO_ERROR(DFE_NOMATCH, FAIL);
     }
 
     if (newtag == DFTAG_RIG) {
@@ -1226,7 +1230,8 @@ DFGRIaddimlut(const char *filename, const void *imlut, int32 xdim, int32 ydim, i
         *Grlastfile = '\0'; /* initialize to a 0-length string */
     }
 
-    if (0 != strcmp(Grlastfile, filename)) { /* if new file, reset dims */
+    /* if new file, reset dims; a "set" call has no file name */
+    if (filename == NULL ? Ref.dims[type] > 0 : 0 != strcmp(Grlastfile, filename)) {
         Grwrite.datadesc[type].xdim = xdim;
         Grwrite.datadesc[type].ydim = ydim;
         Ref.dims[type]              = 0; /* indicate set & not written */
