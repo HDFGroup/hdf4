@@ -406,6 +406,60 @@ done:
     return;
 }
 
+/* A write that would replace only the start of the data must fail and leave the data alone */
+static void
+test_partial_rewrite(comp_coder_t coder)
+{
+    int32      fid = FAIL;
+    int32      aid = FAIL;
+    model_info m_info;
+    comp_info  c_info;
+    uint16     ref;
+    uint8      data[100], buf[100];
+    int32      ret;
+    int        i;
+
+    for (i = 0; i < 100; i++)
+        data[i] = (uint8)i;
+    memset(&m_info, 0, sizeof(m_info));
+    memset(&c_info, 0, sizeof(c_info));
+    if (coder == COMP_CODE_SKPHUFF)
+        c_info.skphuff.skp_size = 1;
+
+    fid = Hopen(TESTFILE_NAME, DFACC_CREATE, 0);
+    CHECK(fid, FAIL, "Hopen");
+    ref = Hnewref(fid);
+    CHECK(ref, 0, "Hnewref");
+    aid = HCcreate(fid, COMP_TAG, ref, COMP_MODEL_STDIO, &m_info, coder, &c_info);
+    CHECK(aid, FAIL, "HCcreate");
+    ret = Hwrite(aid, 100, data);
+    VERIFY(ret, 100, "Hwrite");
+    ret = Hendaccess(aid);
+    aid = FAIL;
+    CHECK(ret, FAIL, "Hendaccess");
+
+    aid = Hstartwrite(fid, COMP_TAG, ref, 100);
+    CHECK(aid, FAIL, "Hstartwrite");
+    ret = Hwrite(aid, 10, data + 50);
+    VERIFY(ret, FAIL, "Hwrite");
+    ret = Hendaccess(aid);
+    aid = FAIL;
+    CHECK(ret, FAIL, "Hendaccess");
+
+    ret = Hgetelement(fid, COMP_TAG, ref, buf);
+    VERIFY(ret, 100, "Hgetelement");
+    if (memcmp(buf, data, 100) != 0) {
+        printf("*** Data changed by a refused write, coder %d\n", (int)coder);
+        num_errs++;
+    }
+
+done:
+    if (aid != FAIL)
+        Hendaccess(aid);
+    if (fid != FAIL)
+        Hclose(fid);
+}
+
 void
 test_comp(void)
 {
@@ -466,6 +520,10 @@ test_comp(void)
     ret = Hclose(fid);
     CHECK(ret, FAIL, "Hclose");
     fid = FAIL;
+
+    /* RLE and skipping Huffman data can only be appended to or rewritten as a whole */
+    test_partial_rewrite(COMP_CODE_RLE);
+    test_partial_rewrite(COMP_CODE_SKPHUFF);
 
     MESSAGE(6, printf("Finished compression test\n");)
 
