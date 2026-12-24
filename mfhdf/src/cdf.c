@@ -1478,8 +1478,13 @@ hdf_read_attrs(XDR *xdrs, NC *handle, int32 vg)
                     HGOTO_FAIL(NULL);
 
                 if (type == NC_CHAR) {
-                    if ((attr_size = VFfieldorder(vs, 0)) == FAIL)
+                    int32 order;
+
+                    /* DFNT_CHAR8 values are in one record, those of the other
+                       character types in a record each */
+                    if ((order = VFfieldorder(vs, 0)) == FAIL)
                         HGOTO_FAIL(NULL);
+                    attr_size *= order;
 
                     ((char *)values)[attr_size] = '\0';
                 }
