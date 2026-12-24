@@ -198,7 +198,7 @@ ADD_H4_TEST (hdiff_11 1 hdifftst1.hdf hdifftst2.hdf)
 ADD_H4_TEST (hdiff_12 1 -d -p 0.05 -v dset3 hdifftst1.hdf hdifftst2.hdf)
 
 # hyperslab reading
-ADD_H4_TEST (hdiff_13 0 hdifftst3.hdf hdifftst4.hdf)
+ADD_H4_TEST (hdiff_13 1 hdifftst3.hdf hdifftst4.hdf)
 
 # lone dim
 ADD_H4_TEST (hdiff_14 1 hdifftst5.hdf hdifftst6.hdf)
