@@ -703,6 +703,10 @@ HCcreate(int32 file_id, uint16 tag, uint16 ref, comp_model_t model_type, model_i
     if (HCIinit_coder(DFACC_RDWR, &(info->cinfo), coder_type, c_info) == FAIL)
         HGOTO_ERROR(DFE_CINIT, FAIL);
 
+    /* SZIP data is always written in the revised format, as the header will tell */
+    if (coder_type == COMP_CODE_SZIP)
+        info->cinfo.coder_info.szip_info.options_mask |= SZ_H4_REV_2;
+
     if (HCIwrite_header(file_id, info, special_tag, ref, c_info, m_info) == FAIL)
         HGOTO_ERROR(DFE_WRITEERROR, FAIL);
 
