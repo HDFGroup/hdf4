@@ -96,6 +96,53 @@ done:
 
 static int16 netcdf_u16[2][3] = {{1, 2, 3}, {4, 5, 6}};
 
+/* Reads a netCDF file whose only record variable has one dimension */
+static int
+test_read_1d_record()
+{
+    /* dimensions: time = UNLIMITED (3 currently);  variables: int v(time);  data: v = 10, 20, 30; */
+    static const unsigned char nc[]     = {'C', 'D', 'F', 1,   0, 0, 0, 3, /* 3 records */
+                                           0,   0,   0,   10,  0, 0, 0, 1,  0, 0, 0, 4,
+                                           't', 'i', 'm', 'e', 0, 0, 0, 0, /* 1 dimension */
+                                           0,   0,   0,   0,   0, 0, 0, 0, /* no global attributes */
+                                           0,   0,   0,   11,  0, 0, 0, 1,  0, 0, 0, 1,
+                                           'v', 0,   0,   0,   0, 0, 0, 1,  0, 0, 0, 0, /* 1 variable */
+                                           0,   0,   0,   0,   0, 0, 0, 0,              /* no attributes */
+                                           0,   0,   0,   4,   0, 0, 0, 4,  0, 0, 0, 80, /* int, size, offset */
+                                           0,   0,   0,   10,  0, 0, 0, 20, 0, 0, 0, 30};
+    int32                      start[1] = {0}, edges[1] = {3}, data[3] = {0, 0, 0};
+    int32                      fid = FAIL, sds_id = FAIL;
+    size_t                     written;
+    int                        status, num_errs = 0;
+    FILE                      *f;
+
+    f = fopen("trec1d.nc", "wb");
+    if (f == NULL) {
+        fprintf(stderr, "*** Cannot create trec1d.nc ***\n");
+        return 1;
+    }
+    written = fwrite(nc, 1, sizeof(nc), f);
+    fclose(f);
+    VERIFY(written, sizeof(nc), "test_read_1d_record: fwrite");
+
+    fid = SDstart("trec1d.nc", DFACC_READ);
+    CHECK(fid, FAIL, "test_read_1d_record: SDstart");
+    sds_id = SDselect(fid, 0);
+    CHECK(sds_id, FAIL, "test_read_1d_record: SDselect");
+    status = SDreaddata(sds_id, start, NULL, edges, data);
+    CHECK(status, FAIL, "test_read_1d_record: SDreaddata");
+    VERIFY(data[0], 10, "test_read_1d_record: SDreaddata");
+    VERIFY(data[1], 20, "test_read_1d_record: SDreaddata");
+    VERIFY(data[2], 30, "test_read_1d_record: SDreaddata");
+
+done:
+    if (sds_id != FAIL)
+        SDendaccess(sds_id);
+    if (fid != FAIL)
+        SDend(fid);
+    return num_errs;
+}
+
 /* Tests reading of netCDF file 'test1.nc' using the SDxxx interface.
    Note not all features of reading SDS from netCDF files are tested here.
    Hopefully more tests will be added over time as needed/required. */
@@ -184,6 +231,9 @@ test_netcdf_reading()
 
     /* Test reading dimension scale - bugzilla 1644 */
     num_errs = num_errs + test_read_dim();
+
+    /* Test reading a file whose only record variable is 1-D - GitHub issue #936 */
+    num_errs = num_errs + test_read_1d_record();
 
     if (num_errs == 0)
         PASSED();
