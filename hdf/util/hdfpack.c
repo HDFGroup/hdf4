@@ -74,7 +74,7 @@ main(int argc, char *argv[])
     int     i, num_desc, fnum, merge;
     int32   infile, outfile, aid, ret;
     mydd_t *dlist;
-    int32   oldoff, oldlen;
+    int     last;
     int     blocks   = 1;
     int     intr     = 0;
     int16   ndds     = 0;
@@ -246,12 +246,12 @@ main(int argc, char *argv[])
      */
     qsort((char *)dlist, (size_t)num_desc, sizeof(*dlist), desc_comp);
 
-    oldoff = -2;
-    oldlen = -2;
+    last = -1; /* the last ordinary element with data in the new file */
     for (i = 0; i < num_desc; i++) {
         if (((dlist[i].tag != DFTAG_NULL) && (dlist[i].tag != DFTAG_VERSION)) &&
             (dlist[i].tag != DFTAG_LINKED)) {
-            if ((dlist[i].offset != oldoff) || (dlist[i].length != oldlen)) {
+            if (last < 0 || dlist[i].special != 0 || dlist[i].offset != dlist[last].offset ||
+                dlist[i].length != dlist[last].length) {
                 /*
                  **   if this DD points to different data, read the data
                  **   from the old file and write it to the new file
@@ -328,22 +328,24 @@ main(int argc, char *argv[])
                         merge_blocks(&dlist[i], infile, outfile);
                         break;
                 } /* switch (special) */
+
+                /*
+                 **   remember it to check against next DD
+                 */
+                if (dlist[i].special == 0 && dlist[i].length > 0)
+                    last = i;
             }
             else {
                 /*
                  **   otherwise, just make a new DD for same data
                  */
-                ret = Hdupdd(outfile, dlist[i].tag, dlist[i].ref, dlist[i - 1].tag, dlist[i - 1].ref);
+                ret = Hdupdd(outfile, dlist[i].tag, dlist[i].ref, dlist[last].tag, dlist[last].ref);
                 if (ret == FAIL) {
                     HERROR(DFE_GENAPP);
                     hdferror();
                 }
             }
         }
-        /*
-         **   save offset of data to check against next DD
-         */
-        oldoff = dlist[i].offset;
     }
 
     free(data);
@@ -353,7 +355,8 @@ main(int argc, char *argv[])
      **   done; close files
      */
     Hclose(infile);
-    Hclose(outfile);
+    if (Hclose(outfile) == FAIL)
+        hdferror();
 
     return (0);
 }
@@ -427,8 +430,12 @@ copy_blocks(mydd_t *dd, int32 infile, int32 outfile)
         hdferror();
     }
     /*
-     **  copy remaining blocks
+     **  copy remaining blocks, after the first one
      */
+    if (Hseek(outaid, info.first_len, DF_START) == FAIL) {
+        HERROR(DFE_GENAPP);
+        hdferror();
+    }
     rdret = data_size;
     while (rdret == data_size) {
         rdret = Hread(inaid, data_size, data);
@@ -456,6 +463,7 @@ void
 merge_blocks(mydd_t *dd, int32 infile, int32 outfile)
 {
     int32 inaid, outaid, ret, len;
+    int32 left = dd->length; /* dd is compared with the next one later */
 
     inaid = Hstartread(infile, dd->tag, dd->ref);
     if (inaid == FAIL) {
@@ -463,18 +471,23 @@ merge_blocks(mydd_t *dd, int32 infile, int32 outfile)
         hdferror();
     }
 
-    outaid = Hstartaccess(outfile, BASETAG(dd->tag), dd->ref, DFACC_WRITE);
+    /* an element with no data is not the same as one that was never written */
+    if (dd->length == 0)
+        outaid = Hstartwrite(outfile, BASETAG(dd->tag), dd->ref, 0);
+    else
+        outaid = Hstartaccess(outfile, BASETAG(dd->tag), dd->ref, DFACC_WRITE);
     if (outaid == FAIL) {
         HERROR(DFE_GENAPP);
         hdferror();
     }
 
-    while (dd->length > 0) {
-        dd->length -= (len = Hread(inaid, data_size, data));
-        if (len == FAIL) {
+    while (left > 0) {
+        len = Hread(inaid, data_size, data);
+        if (len <= 0) {
             HERROR(DFE_GENAPP);
             hdferror();
         }
+        left -= len;
         ret = Hwrite(outaid, len, data);
         if (ret == FAIL) {
             HERROR(DFE_GENAPP);
@@ -566,7 +579,7 @@ error(const char *string)
 
 /*
  ** NAME
- **   desc_comp -- compare two DD's by offset
+ **   desc_comp -- compare two DD's by offset, then by length
  ** USAGE
  **   int desc_cmp(d1, d2)
  **   mydd_t *d1              IN: pointer to a DD
@@ -585,5 +598,10 @@ error(const char *string)
 int
 desc_comp(const void *d1, const void *d2)
 {
-    return ((int)(((const mydd_t *)d1)->offset - ((const mydd_t *)d2)->offset));
+    const mydd_t *a = (const mydd_t *)d1;
+    const mydd_t *b = (const mydd_t *)d2;
+
+    if (a->offset != b->offset)
+        return (a->offset > b->offset) - (a->offset < b->offset);
+    return (a->length > b->length) - (a->length < b->length);
 }
