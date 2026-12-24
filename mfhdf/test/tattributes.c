@@ -799,6 +799,43 @@ done:
     return num_errs;
 }
 
+/* All values of an attribute must be there after the file is reopened,
+   for every 8-bit number type */
+static int
+test_8bit_types()
+{
+    static const int32 types[]  = {DFNT_CHAR8, DFNT_UCHAR8, DFNT_INT8, DFNT_UINT8};
+    const char         values[] = "abcde";
+    char               name[H4_MAX_NC_NAME], buf[8];
+    int32              fid = FAIL, ntype, count;
+    int                status, i, num_errs = 0;
+
+    for (i = 0; i < 4; i++) {
+        fid = SDstart("tattr8bit.hdf", DFACC_CREATE);
+        CHECK(fid, FAIL, "test_8bit_types: SDstart");
+        status = SDsetattr(fid, "attr", types[i], 5, values);
+        CHECK(status, FAIL, "test_8bit_types: SDsetattr");
+        ENDSD(fid, "test_8bit_types: SDend");
+
+        fid = SDstart("tattr8bit.hdf", DFACC_READ);
+        CHECK(fid, FAIL, "test_8bit_types: SDstart");
+        status = SDattrinfo(fid, 0, name, &ntype, &count);
+        CHECK(status, FAIL, "test_8bit_types: SDattrinfo");
+        VERIFY(ntype, types[i], "test_8bit_types: SDattrinfo");
+        VERIFY(count, 5, "test_8bit_types: SDattrinfo");
+        memset(buf, 0, sizeof(buf));
+        status = SDreadattr(fid, 0, buf);
+        CHECK(status, FAIL, "test_8bit_types: SDreadattr");
+        VERIFY_CHAR(buf, values, "test_8bit_types: SDreadattr");
+        ENDSD(fid, "test_8bit_types: SDend");
+    }
+
+done:
+    if (fid != FAIL)
+        SDend(fid);
+    return num_errs;
+}
+
 /* Test driver for testing SD attributes. */
 extern int
 test_attributes()
@@ -813,6 +850,9 @@ test_attributes()
 
     /* test various operations on attributes */
     num_errs = num_errs + test_attribute_ops();
+
+    /* test reading attributes of the 8-bit types */
+    num_errs = num_errs + test_8bit_types();
 
     if (num_errs == 0)
         PASSED();
