@@ -124,10 +124,11 @@ copy_an_data(int32 infile_id, int32 outfile_id, int32 ref_in, int32 tag_in, int3
         ann_out,    /* an annotation identifier */
         ann_length, /* length of the text in an annotation */
         n_anno;
-    int   i;   /* position of an annotation */
-    char *buf; /* buffer to hold the read annotation */
-    int   is_label = (type == AN_DATA_LABEL) ? 1 : 0;
-    int   ret      = 0;
+    int32 *ann_list = NULL; /* identifiers of the annotations of this object */
+    int    i;               /* position of an annotation */
+    char  *buf;             /* buffer to hold the read annotation */
+    int    is_label = (type == AN_DATA_LABEL) ? 1 : 0;
+    int    ret      = 0;
 
     if (options->trip == 0) {
         return 1;
@@ -143,15 +144,21 @@ copy_an_data(int32 infile_id, int32 outfile_id, int32 ref_in, int32 tag_in, int3
         return -1;
     }
 
+    if (n_anno > 0) {
+        if ((ann_list = (int32 *)malloc((size_t)n_anno * sizeof(int32))) == NULL ||
+            ANannlist(an_id, type, (uint16)tag_in, (uint16)ref_in, ann_list) == FAIL) {
+            printf("Failed to get annotations for <%s>\n", path);
+            free(ann_list);
+            return -1;
+        }
+    }
+
     for (i = 0; i < n_anno; i++) {
         /*-------------------------------------------------------------------------
          * read
          *-------------------------------------------------------------------------
          */
-        if ((ann_id = ANselect(an_id, i, type)) == FAIL) {
-            printf("Failed to select AN %d of <%s>\n", i, path);
-            continue;
-        }
+        ann_id = ann_list[i];
         if ((ann_length = ANannlen(ann_id)) == FAIL) {
             printf("Failed to get AN %d length of <%s>\n", i, path);
             continue;
@@ -189,6 +196,7 @@ copy_an_data(int32 infile_id, int32 outfile_id, int32 ref_in, int32 tag_in, int3
         /* Create the data label for the vgroup identified by its tag and ref number */
         if ((ann_out = ANcreate(an_out, (uint16)tag_out, (uint16)ref_out, type)) == FAIL) {
             printf("Failed to create AN %d of <%s>\n", i, path);
+            free(buf);
             continue;
         }
         /* Write the annotation  */
@@ -202,6 +210,8 @@ copy_an_data(int32 infile_id, int32 outfile_id, int32 ref_in, int32 tag_in, int3
         }
         free(buf);
     }
+
+    free(ann_list);
 
     /* Terminate access to the AN interface */
     if (ANend(an_id) == FAIL) {
