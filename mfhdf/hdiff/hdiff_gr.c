@@ -231,8 +231,8 @@ diff_gr(int32 gr1_id, int32 gr2_id, int32 ref1, int32 ref2, diff_opt_t *opt)
             /* if the given max_err_cnt is set (i.e. not its default MAX_DIFF),
                use it, otherwise, use the total number of elements in the dataset */
             max_err_cnt = (opt->max_err_cnt != MAX_DIFF) ? opt->max_err_cnt : nelms;
-            nfound = array_diff(buf1, buf2, nelms, gr1_name, gr2_name, 2, dimsizes1, dtype1, opt->err_limit,
-                                opt->err_rel, max_err_cnt, opt->statistics, 0, 0);
+            nfound      = array_diff(buf1, buf2, nelms, gr1_name, gr2_name, 2, dimsizes1, NULL, dtype1,
+                                     opt->err_limit, opt->err_rel, max_err_cnt, opt->statistics, 0, 0);
         }
 
     } /* compare */

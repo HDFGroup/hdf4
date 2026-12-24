@@ -110,20 +110,22 @@
  * local prototypes
  *-------------------------------------------------------------------------
  */
-static void print_pos(int *ph, uint32 curr_pos, int32 *acc, int32 *pos, int rank, const char *obj1,
-                      const char *obj2);
+static void print_pos(int *ph, uint32 curr_pos, int32 *acc, int32 *pos, const int32 *offset, int rank,
+                      const char *obj1, const char *obj2);
 
 /*-------------------------------------------------------------------------
  * Function: array_diff
  *
- * Purpose: compare the 2 buffers BUF1 and BUF2
+ * Purpose: compare the 2 buffers BUF1 and BUF2, which hold an array of
+ *   dimensions DIMS.  When that is a part of a larger array, OFFSET is its
+ *   position there; otherwise it is NULL.
  *
  *-------------------------------------------------------------------------
  */
 uint32
 array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char *name2, int rank,
-           int32 *dims, int32 type, float32 err_limit, float32 err_rel, uint32 max_err_cnt, int32 statistics,
-           void *fill1, void *fill2)
+           int32 *dims, const int32 *offset, int32 type, float32 err_limit, float32 err_rel,
+           uint32 max_err_cnt, int32 statistics, void *fill1, void *fill2)
 
 {
     uint32   i;
@@ -275,7 +277,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
 
                     if (not_comparable && !both_zero) /* not comparable */
                     {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(I8FORMATP_NOTCOMP, *i1ptr1, *i1ptr2);
                         n_diff++;
@@ -286,7 +288,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                         if ((float)per > err_rel) {
                         n_diff++;
                         if (n_diff <= max_err_cnt) {
-                            print_pos(&ph, i, acc, pos, rank, name1, name2);
+                            print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                             printf(SPACES);
                             printf(I8FORMATP, *i1ptr1, *i1ptr2, per * 100);
                         }
@@ -296,7 +298,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                 else if (c_diff > (int32)err_limit) {
                     n_diff++;
                     if (n_diff <= max_err_cnt) {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(I8FORMAT, *i1ptr1, *i1ptr2, abs(*i1ptr1 - *i1ptr2));
                     }
@@ -358,7 +360,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
 
                     if (not_comparable && !both_zero) /* not comparable */
                     {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(I16FORMATP_NOTCOMP, *i2ptr1, *i2ptr2);
                         n_diff++;
@@ -369,7 +371,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                         if ((float)per > err_rel) {
                         n_diff++;
                         if (n_diff <= max_err_cnt) {
-                            print_pos(&ph, i, acc, pos, rank, name1, name2);
+                            print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                             printf(SPACES);
                             printf(I16FORMATP, *i2ptr1, *i2ptr2, per * 100);
                         }
@@ -379,7 +381,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                 else if (i2_diff > (int)err_limit) {
                     n_diff++;
                     if (n_diff <= max_err_cnt) {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(I16FORMAT, *i2ptr1, *i2ptr2, abs(*i2ptr1 - *i2ptr2));
                     }
@@ -437,7 +439,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
 
                     if (not_comparable && !both_zero) /* not comparable */
                     {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(IFORMATP_NOTCOMP, *i4ptr1, *i4ptr2);
                         n_diff++;
@@ -448,7 +450,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                         if ((float)per > err_rel) {
                         n_diff++;
                         if (n_diff <= max_err_cnt) {
-                            print_pos(&ph, i, acc, pos, rank, name1, name2);
+                            print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                             printf(SPACES);
                             printf(IFORMATP, *i4ptr1, *i4ptr2, per * 100);
                         }
@@ -458,7 +460,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                 else if (i4_diff > (int32)err_limit) {
                     n_diff++;
                     if (n_diff <= max_err_cnt) {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(IFORMAT, *i4ptr1, *i4ptr2, i4_diff);
                     }
@@ -519,7 +521,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
 
                     if (not_comparable && !both_zero) /* not comparable */
                     {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(FFORMATP_NOTCOMP, (double)*fptr1, (double)*fptr2);
                         n_diff++;
@@ -530,7 +532,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                         if ((float)per > err_rel) {
                         n_diff++;
                         if (n_diff <= max_err_cnt) {
-                            print_pos(&ph, i, acc, pos, rank, name1, name2);
+                            print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                             printf(SPACES);
                             printf(FFORMATP, (double)*fptr1, (double)*fptr2, per * 100);
                         }
@@ -540,7 +542,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                 else if (f_diff > err_limit) {
                     n_diff++;
                     if (n_diff <= max_err_cnt) {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(FFORMAT, (double)*fptr1, (double)*fptr2, fabs(*fptr1 - *fptr2));
                     }
@@ -597,7 +599,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
 
                     if (not_comparable && !both_zero) /* not comparable */
                     {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(FFORMATP_NOTCOMP, *dptr1, *dptr2);
                         n_diff++;
@@ -608,7 +610,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                         if ((float)per > err_rel) {
                         n_diff++;
                         if (n_diff <= max_err_cnt) {
-                            print_pos(&ph, i, acc, pos, rank, name1, name2);
+                            print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                             printf(SPACES);
                             printf(FFORMATP, *dptr1, *dptr2, per * 100);
                         }
@@ -618,7 +620,7 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
                 else if (d_diff > (float64)err_limit) {
                     n_diff++;
                     if (n_diff <= max_err_cnt) {
-                        print_pos(&ph, i, acc, pos, rank, name1, name2);
+                        print_pos(&ph, i, acc, pos, offset, rank, name1, name2);
                         printf(SPACES);
                         printf(FFORMAT, *dptr1, *dptr2, fabs(*dptr1 - *dptr2));
                     }
@@ -667,7 +669,8 @@ array_diff(void *buf1, void *buf2, uint32 tot_cnt, const char *name1, const char
  *-------------------------------------------------------------------------
  */
 static void
-print_pos(int *ph, uint32 curr_pos, int32 *acc, int32 *pos, int rank, const char *obj1, const char *obj2)
+print_pos(int *ph, uint32 curr_pos, int32 *acc, int32 *pos, const int32 *offset, int rank, const char *obj1,
+          const char *obj2)
 {
     /* print header */
     if (*ph == 1) {
@@ -685,7 +688,7 @@ print_pos(int *ph, uint32 curr_pos, int32 *acc, int32 *pos, int rank, const char
 
     printf("[ ");
     for (int i = 0; i < rank; i++) {
-        fprintf(stdout, "%d ", pos[i]);
+        fprintf(stdout, "%d ", (offset != NULL) ? offset[i] + pos[i] : pos[i]);
     }
     printf("]");
 }
