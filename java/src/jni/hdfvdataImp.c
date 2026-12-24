@@ -382,6 +382,8 @@ Java_hdf_hdflib_HDFLibrary_VSinquire(JNIEnv *env, jclass clss, jlong vdata_id, j
     ENVPTR->DeleteLocalRef(ENVONLY, rstring);
 
 done:
+    if (theArgs)
+        UNPIN_INT_ARRAY(ENVONLY, iargs, theArgs, (rval == FAIL) ? JNI_ABORT : 0);
     free(name);
     free(flds);
 

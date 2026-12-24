@@ -193,7 +193,7 @@ done:
     if (dims)
         UNPIN_INT_ARRAY(ENVONLY, dimsizes, dims, (rval == FAIL) ? JNI_ABORT : 0);
 
-    return JNI_FALSE;
+    return (rval == FAIL) ? JNI_FALSE : JNI_TRUE;
 }
 
 JNIEXPORT jboolean JNICALL
