@@ -828,7 +828,7 @@ HMCIstaccess(accrec_t *access_rec, /* IN: access record to fill in */
 #if 0
     uint8       *c_sp_header = NULL;   /* special element header(dynamic) */
 #endif
-    uint8 c_sp_header[256] = "";  /* special element header buffer.
+    uint8 c_sp_header[512] = "";  /* special element header buffer.
                                      dynamic allocation causes
                                      a problem on the HPUX -GV */
     int32      interlace;         /* type of interlace */
@@ -955,9 +955,8 @@ HMCIstaccess(accrec_t *access_rec, /* IN: access record to fill in */
             INT32DECODE(p, info->sp_tag_header_len); /* 4 bytes */
         }
 
-        /* Sanity check, the 256 limit is arbitrary and can
-           be removed later....*/
-        if (info->sp_tag_header_len < 0 || info->sp_tag_header_len > 256)
+        /* A header of 32 dimensions and a fill value of 8 bytes takes 437 bytes */
+        if (info->sp_tag_header_len < 0 || info->sp_tag_header_len > (int32)sizeof(c_sp_header))
             HGOTO_ERROR(DFE_INTERNAL, FAIL);
 
 #if 0 /* dynamic allocation causes a problem on HPUX, removed for now -GV */
