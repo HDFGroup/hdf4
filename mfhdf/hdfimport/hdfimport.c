@@ -1295,7 +1295,7 @@ get_float32_dimscale(int32 dim_id, float32 *scale)
 
     if (SDdiminfo(dim_id, NULL, &dim_size, &dim_nt, &dim_nattrs) == FAIL)
         return FAIL;
-    if (dim_nt != 0 && dim_nt != DFNT_FLOAT32) {
+    if (dim_nt != DFNT_NONE && dim_nt != DFNT_FLOAT32) {
         fprintf(stderr, "Dimension scale number type %d is not supported, expected float32.\n", (int)dim_nt);
         return FAIL;
     }
