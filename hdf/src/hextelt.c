@@ -1129,31 +1129,17 @@ HXsetdir(const char *newdir)
     char *pt        = NULL;
     int   ret_value = SUCCEED;
 
-    if (newdir == NULL) {
-        if (extdir != NULL) {
-            free(extdir);
-            extdir         = NULL;
-            extdir_changed = TRUE;
-        }
-    }
-    else {
-        if (!(pt = strdup(newdir)))
-            HGOTO_ERROR(DFE_NOSPACE, FAIL);
+    /* Nothing to do when the directory stays the same.  extdir_changed is left
+       alone, as open elements may not have seen an earlier change yet. */
+    if (newdir == NULL ? extdir == NULL : (extdir != NULL && strcmp(newdir, extdir) == 0))
+        HGOTO_DONE(SUCCEED);
 
-        if (extdir != NULL) {
-            if (!strcmp(newdir, extdir))
-                extdir_changed = FALSE;
-            else {
-                free(extdir);
-                extdir         = pt;
-                extdir_changed = TRUE;
-            }
-        }
-        else {
-            extdir         = pt;
-            extdir_changed = TRUE;
-        }
-    }
+    if (newdir != NULL && (pt = strdup(newdir)) == NULL)
+        HGOTO_ERROR(DFE_NOSPACE, FAIL);
+
+    free(extdir);
+    extdir         = pt;
+    extdir_changed = TRUE;
 
 done:
     return ret_value;
